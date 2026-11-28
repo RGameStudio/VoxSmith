@@ -68,7 +68,7 @@ class VOX_SMITH_API Chunk final
 
     void updateFace(Direction dir, const std::shared_ptr<Chunk>& neighbour);
     void updateEdge(Direction dir, const std::shared_ptr<Chunk>& neighbour);
-    void udpateCorner(Direction dir, const std::shared_ptr<Chunk>& neighbour);
+    void updateCorner(Direction dir, const std::shared_ptr<Chunk>& neighbour);
 
     bool canBake() const;
     bool inBounds(const glm::ivec3 &min, const glm::ivec3 &max) const;

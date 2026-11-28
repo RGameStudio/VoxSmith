@@ -110,6 +110,41 @@ const glm::vec3 g_aoStates[g_nFaces][g_nNeighboursPerFace] = {
     },
 };
 
+const glm::vec3 g_localPaddedPos[26] = {
+    {0, 0, 0},                 // to LEFT
+    {0, 0, 0},                 // to BOTTOM
+    {0, 0, 0},                 // to BACK
+    {g_sAxisPadded - 1, 0, 0}, // to RIGHT
+    {0, g_sAxisPadded - 1, 0}, // to TOP
+    {0, 0, g_sAxisPadded - 1}, // to FRONT
+
+    {0, g_sAxisPadded - 1, 0},                 // to TOP_LEFT_BACK
+    {0, g_sAxisPadded - 1, g_sAxisPadded - 1}, // to TOP_LEFT_FRONT
+    {g_sAxisPadded - 1, g_sAxisPadded - 1, 0}, // to TOP_RIGHT_BACK
+    {g_sAxisPadded - 1, g_sAxisPadded - 1,
+     g_sAxisPadded - 1}, // to TOP_RIGHT_FRONT
+
+    {0, 0, 0},                                 // to BOTTOM_LEFT_BACK
+    {0, 0, g_sAxisPadded - 1},                 // to BOTTOM_LEFT_FRONT
+    {g_sAxisPadded - 1, 0, 0},                 // to BOTTOM_RIGHT_BACK
+    {g_sAxisPadded - 1, 0, g_sAxisPadded - 1}, // to BOTTOM_RIGHT_FRONT
+
+    {g_sAxisPadded - 1, 0, g_sAxisPadded - 1}, // to FRONT_RIGHT
+    {0, 0, g_sAxisPadded - 1},                 // to FRONT_LEFT
+    {g_sAxisPadded - 1, 0, 0},                 // to BACK_RIGHT
+    {0, 0, 0},                                 // to BACK_LEFT
+
+    {0, g_sAxisPadded - 1, g_sAxisPadded - 1}, // to TOP_FRONT
+    {0, g_sAxisPadded - 1, 0},                 // to TOP_BACK
+    {0, 0, g_sAxisPadded - 1},                 // to BOTTOM_FRONT
+    {0, 0, 0},                                 // to BOTTOM_BACK
+
+    {g_sAxisPadded - 1, g_sAxisPadded - 1, 0}, // to TOP_RIGHT
+    {0, g_sAxisPadded - 1, 0},                 // to TOP_LEFT
+    {g_sAxisPadded - 1, 0, 0},                 // to BOTTOM_RIGHT
+    {0, 0, 0},                                 // to BOTTOM_LEFT
+};
+
 const glm::vec3 g_localPaddedNeighbourPos[26] = {
     {g_sAxisPadded - 2, 0, 0}, // to LEFT
     {0, g_sAxisPadded - 2, 0}, // to BOTTOM
@@ -118,16 +153,16 @@ const glm::vec3 g_localPaddedNeighbourPos[26] = {
     {0, 1, 0},                 // to TOP
     {0, 0, 1},                 // to FRONT
 
+    {g_sAxisPadded - 2, 1, g_sAxisPadded - 2}, // to TOP_LEFT_BACK
+    {g_sAxisPadded - 2, 1, 1},                 // to TOP_LEFT_FRONT
+    {1, 1, g_sAxisPadded - 2},                 // to TOP_RIGHT_BACK
+    {1, 1, 1},                                 // to TOP_RIGHT_FRONT
+
     {g_sAxisPadded - 2, g_sAxisPadded - 2,
      g_sAxisPadded - 2},                       // to BOTTOM_LEFT_BACK
     {g_sAxisPadded - 2, g_sAxisPadded - 2, 1}, // to BOTTOM_LEFT_FRONT
     {1, g_sAxisPadded - 2, g_sAxisPadded - 2}, // to BOTTOM_RIGHT_BACK
     {1, g_sAxisPadded - 2, 1},                 // to BOTTOM_RIGHT_FRONT
-
-    {g_sAxisPadded - 2, 1, g_sAxisPadded - 2}, // to TOP_LEFT_BACK
-    {g_sAxisPadded - 2, 1, 1},                 // to TOP_LEFT_FRONT
-    {1, 1, g_sAxisPadded - 2},                 // to TOP_RIGHT_BACK
-    {1, 1, 1},                                 // to TOP_RIGHT_FRONT
 
     {1, 0, 1},                                 // to FRONT_RIGHT
     {g_sAxisPadded - 2, 0, 1},                 // to FRONT_LEFT
@@ -136,7 +171,7 @@ const glm::vec3 g_localPaddedNeighbourPos[26] = {
 
     {0, 1, 1},                                 // to TOP_FRONT
     {0, 1, g_sAxisPadded - 2},                 // to TOP_BACK
-    {1, g_sAxisPadded - 2, 0},                 // to BOTTOM_FRONT
+    {0, g_sAxisPadded - 2, 1},                 // to BOTTOM_FRONT
     {0, g_sAxisPadded - 2, g_sAxisPadded - 2}, // to BOTTOM_BACK
 
     {1, 1, 0},                                 // to TOP_RIGHT
@@ -261,10 +296,44 @@ void Chunk::updateFace(Direction dir, const std::shared_ptr<Chunk> &neighbour)
 
 void Chunk::updateEdge(Direction dir, const std::shared_ptr<Chunk> &neighbour)
 {
+    glm::vec3 voxelPos = g_localPaddedPos[dir];
+    glm::vec3 voxelNeighbourPos = g_localPaddedNeighbourPos[dir];
+
+    int32_t iAxis;
+
+    if (FRONT_RIGHT <= dir && dir <= BACK_LEFT)
+    {
+        iAxis = 1; // y-axis
+    }
+    else if (TOP_FRONT <= dir && dir <= BOTTOM_BACK)
+    {
+        iAxis = 0; // x-axis
+    }
+    else
+    {
+        iAxis = 2; // z-axis
+    }
+
+    for (int32_t iVoxel = 1; iVoxel < g_sAxisPadded - 1; iVoxel++)
+    {
+        voxelPos[iAxis] = iVoxel;
+        voxelNeighbourPos[iAxis] = iVoxel;
+
+        const int32_t localId = getId(voxelPos, g_sAxisPadded);
+        const int32_t neighbourId = getId(voxelNeighbourPos, g_sAxisPadded);
+
+        m_voxels.at(localId) = neighbour->m_voxels.at(neighbourId);
+    }
 }
 
-void Chunk::udpateCorner(Direction dir, const std::shared_ptr<Chunk> &neighbour)
+void Chunk::updateCorner(Direction dir, const std::shared_ptr<Chunk> &neighbour)
 {
+    const int32_t neigbhourId =
+        getId(g_localPaddedNeighbourPos[dir], g_sAxisPadded);
+
+    const int32_t localId = getId(g_localPaddedPos[dir], g_sAxisPadded);
+
+    m_voxels.at(localId) = neighbour->m_voxels.at(neigbhourId);
 }
 
 void Chunk::setState(ChunkState state)
@@ -286,7 +355,7 @@ Direction VoxSmith::getInverseDirection(Direction dir)
 
 void Chunk::updatePadding()
 {
-    for (int32_t iDir = Direction::LEFT; iDir < BOTTOM_LEFT; iDir++)
+    for (int32_t iDir = LEFT; iDir <= BOTTOM_LEFT; iDir++)
     {
         const auto &chunk = m_neighbours[iDir];
         auto dir = static_cast<Direction>(iDir);
@@ -297,9 +366,11 @@ void Chunk::updatePadding()
         else if (dir >= TOP_LEFT_BACK &&
                  dir <= BOTTOM_RIGHT_FRONT) // update corners
         {
+            updateCorner(dir, chunk);
         }
         else // update edges
         {
+            updateEdge(dir, chunk);
         }
     }
 }
@@ -374,8 +445,7 @@ void Chunk::bakeCulled(const std::vector<Voxel> &voxels, const float cSize)
                 const glm::vec3 voxelPos = {x - 1, y - 1, z - 1};
 
                 // TODO: Improve in the future with putting this in the loop;
-                bool faceFree = m_voxels.at(left) == VoxelType::Empty;
-                if (faceFree)
+                if (m_voxels.at(left) == VoxelType::Empty)
                 {
                     const glm::vec3 facePos = {x - 1, y - 1, z - 1};
                     addQuadFace(voxelPos, facePos, {0, 0, 1}, {0, 1, 0},
@@ -383,8 +453,7 @@ void Chunk::bakeCulled(const std::vector<Voxel> &voxels, const float cSize)
                                 false);
                 }
 
-                faceFree = m_voxels.at(right) == VoxelType::Empty;
-                if (faceFree)
+                if (m_voxels.at(right) == VoxelType::Empty)
                 {
                     const glm::vec3 facePos = {x, y - 1, z - 1};
                     addQuadFace(voxelPos, facePos, {0, 0, 1}, {0, 1, 0},
@@ -392,8 +461,7 @@ void Chunk::bakeCulled(const std::vector<Voxel> &voxels, const float cSize)
                                 true);
                 }
 
-                faceFree = m_voxels.at(bottom) == VoxelType::Empty;
-                if (faceFree)
+                if (m_voxels.at(bottom) == VoxelType::Empty)
                 {
                     const glm::vec3 facePos = {x - 1, y - 1, z - 1};
                     addQuadFace(voxelPos, facePos, {0, 0, 1}, {1, 0, 0},
@@ -401,8 +469,7 @@ void Chunk::bakeCulled(const std::vector<Voxel> &voxels, const float cSize)
                                 true);
                 }
 
-                faceFree = m_voxels.at(top) == VoxelType::Empty;
-                if (faceFree)
+                if (m_voxels.at(top) == VoxelType::Empty)
                 {
                     const glm::vec3 facePos = {x - 1, y, z - 1};
                     addQuadFace(voxelPos, facePos, {0, 0, 1}, {1, 0, 0},
@@ -410,8 +477,7 @@ void Chunk::bakeCulled(const std::vector<Voxel> &voxels, const float cSize)
                                 false);
                 }
 
-                faceFree = m_voxels.at(back) == VoxelType::Empty;
-                if (faceFree)
+                if (m_voxels.at(back) == VoxelType::Empty)
                 {
                     const glm::vec3 facePos = {x - 1, y - 1, z - 1};
                     addQuadFace(voxelPos, facePos, {1, 0, 0}, {0, 1, 0},
@@ -419,8 +485,7 @@ void Chunk::bakeCulled(const std::vector<Voxel> &voxels, const float cSize)
                                 true);
                 }
 
-                faceFree = m_voxels.at(front) == VoxelType::Empty;
-                if (faceFree)
+                if (m_voxels.at(front) == VoxelType::Empty)
                 {
                     const glm::vec3 facePos = {x - 1, y - 1, z};
                     addQuadFace(voxelPos, facePos, {1, 0, 0}, {0, 1, 0},
@@ -833,50 +898,61 @@ void Chunk::addQuadFace(const glm::vec3 &pos, const glm::vec3 &facePos,
     }
 
     const auto &faceAODirs = g_aoStates[faceId];
+    const float occlusionValues[4] = {0.1, 0.2, 0.5, 1.0};
 
-    if (isBackFace)
+    const uint32_t vertsAO[4] = {
+        checkVertexAO(pos, faceAODirs[0], faceAODirs[1], faceAODirs[7]), // 00
+        checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]), // 01
+        checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]), // 10
+        checkVertexAO(pos, faceAODirs[4], faceAODirs[3], faceAODirs[5]), // 11
+    };
+
+    if (occlusionValues[vertsAO[0]] + occlusionValues[vertsAO[3]] >
+        occlusionValues[vertsAO[1]] + occlusionValues[vertsAO[2]])
     {
-        m_vertices.emplace_back(
-            facePos, texId, 0,
-            checkVertexAO(pos, faceAODirs[0], faceAODirs[1], faceAODirs[7]));
-        m_vertices.emplace_back(
-            facePos + v, texId, 2,
-            checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]));
-        m_vertices.emplace_back(
-            facePos + u, texId, 1,
-            checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]));
+        if (isBackFace)
+        {
+            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
+            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[1]);
+            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
 
-        m_vertices.emplace_back(
-            facePos + u, texId, 1,
-            checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]));
-        m_vertices.emplace_back(
-            facePos + v, texId, 2,
-            checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]));
-        m_vertices.emplace_back(
-            facePos + u + v, texId, 3,
-            checkVertexAO(pos, faceAODirs[4], faceAODirs[3], faceAODirs[5]));
+            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
+            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
+            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[2]);
+        }
+        else
+        {
+            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
+            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[1]);
+            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
+
+            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
+            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
+            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[2]);
+        }
     }
     else
     {
-        m_vertices.emplace_back(
-            facePos, texId, 0,
-            checkVertexAO(pos, faceAODirs[0], faceAODirs[1], faceAODirs[7]));
-        m_vertices.emplace_back(
-            facePos + u, texId, 1,
-            checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]));
-        m_vertices.emplace_back(
-            facePos + v, texId, 2,
-            checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]));
+        if (isBackFace)
+        {
+            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
+            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[1]);
+            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[2]);
 
-        m_vertices.emplace_back(
-            facePos + v, texId, 2,
-            checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]));
-        m_vertices.emplace_back(
-            facePos + u, texId, 1,
-            checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]));
-        m_vertices.emplace_back(
-            facePos + u + v, texId, 3,
-            checkVertexAO(pos, faceAODirs[4], faceAODirs[3], faceAODirs[5]));
+            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[2]);
+            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[1]);
+            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
+        }
+        else
+        {
+            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
+            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[1]);
+            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[2]);
+
+            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[2]);
+            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[1]);
+            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
+        }
     }
 }
 

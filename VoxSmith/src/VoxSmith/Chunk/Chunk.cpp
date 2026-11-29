@@ -900,59 +900,46 @@ void Chunk::addQuadFace(const glm::vec3 &pos, const glm::vec3 &facePos,
     const auto &faceAODirs = g_aoStates[faceId];
     const float occlusionValues[4] = {0.1, 0.2, 0.5, 1.0};
 
-    const uint32_t vertsAO[4] = {
+    uint32_t vertsAO[4] = {
         checkVertexAO(pos, faceAODirs[0], faceAODirs[1], faceAODirs[7]), // 00
-        checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]), // 01
-        checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]), // 10
-        checkVertexAO(pos, faceAODirs[4], faceAODirs[3], faceAODirs[5]), // 11
+        checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]), // 10
+        checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]), // 11
+        checkVertexAO(pos, faceAODirs[4], faceAODirs[3], faceAODirs[5]), // 01
+    };
+
+    if (isBackFace)
+    {
+        std::swap(vertsAO[1], vertsAO[2]);
+    }
+
+    const glm::vec3 vertsPos[4] = {facePos, facePos + u, facePos + v,
+                                   facePos + u + v};
+
+    const auto emitVertex = [&](int32_t index)
+    { m_vertices.emplace_back(vertsPos[index], texId, index, vertsAO[index]); };
+
+    const auto emitTriangle = [&](int32_t a, int32_t b, int32_t c)
+    {
+        if (isBackFace)
+        {
+            std::swap(b, c);
+        }
+
+        emitVertex(a);
+        emitVertex(b);
+        emitVertex(c);
     };
 
     if (occlusionValues[vertsAO[0]] + occlusionValues[vertsAO[3]] >
         occlusionValues[vertsAO[1]] + occlusionValues[vertsAO[2]])
     {
-        if (isBackFace)
-        {
-            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
-            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[1]);
-            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
-
-            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
-            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
-            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[2]);
-        }
-        else
-        {
-            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
-            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[1]);
-            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
-
-            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
-            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
-            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[2]);
-        }
+        emitTriangle(0, 1, 3);
+        emitTriangle(0, 3, 2);
     }
     else
     {
-        if (isBackFace)
-        {
-            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
-            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[1]);
-            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[2]);
-
-            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[2]);
-            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[1]);
-            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
-        }
-        else
-        {
-            m_vertices.emplace_back(facePos, texId, 0, vertsAO[0]);
-            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[1]);
-            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[2]);
-
-            m_vertices.emplace_back(facePos + v, texId, 2, vertsAO[2]);
-            m_vertices.emplace_back(facePos + u, texId, 1, vertsAO[1]);
-            m_vertices.emplace_back(facePos + u + v, texId, 3, vertsAO[3]);
-        }
+        emitTriangle(0, 1, 2);
+        emitTriangle(2, 1, 3);
     }
 }
 

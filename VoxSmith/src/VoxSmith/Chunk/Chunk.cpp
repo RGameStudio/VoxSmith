@@ -506,10 +506,10 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
             const int32_t iuAxis = (iAxis + 1) % 3;
             const int32_t ivAxis = (iAxis + 2) % 3;
 
-            for (int32_t iPlane = 0; iPlane < size; iPlane++)
+            for (int32_t iPlane = 1; iPlane < size - 1; iPlane++)
             {
-                std::vector<Voxel> faceMask(size * size, Voxel::Empty);
-                std::vector<bool> visitedMask(size * size, false);
+                std::vector<Voxel> faceMask((size - 2) * (size - 2),
+                                            Voxel::Empty);
 
                 glm::vec3 pVoxelInPlane = glm::vec3(0.0f);
                 glm::vec3 pVoxelToCompare = glm::vec3(0.0f);
@@ -524,9 +524,9 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                                       // plane accordingly -> iPlane + 1
 
                 int32_t iMask = 0;
-                for (int32_t v = 0; v < size; v++)
+                for (int32_t v = 1; v < size - 1; v++)
                 {
-                    for (int32_t u = 0; u < size; u++)
+                    for (int32_t u = 1; u < size - 1; u++)
                     {
                         pVoxelInPlane[iuAxis] = u;
                         pVoxelInPlane[ivAxis] = v;
@@ -538,29 +538,8 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                             m_voxels.at(getId(pVoxelInPlane, size));
                         Voxel compareVoxel = VoxelType::Empty;
 
-                        if (pVoxelToCompare[iAxis] <
-                            0) // In case the neighbour chunk for the backface
-                               // is needed
-                        {
-                            const auto &chunk = m_neighbours[iAxis];
-                            glm::vec3 localPos = pVoxelToCompare;
-                            localPos[iAxis] = size - 1;
-                            compareVoxel =
-                                chunk->m_voxels.at(getId(localPos, size));
-                        }
-                        else if (pVoxelToCompare[iAxis] >= size)
-                        {
-                            const auto &chunk = m_neighbours[iAxis + 3];
-                            glm::vec3 localPos = pVoxelToCompare;
-                            localPos[iAxis] = 0;
-                            compareVoxel =
-                                chunk->m_voxels.at(getId(localPos, size));
-                        }
-                        else
-                        {
-                            compareVoxel =
-                                m_voxels.at(getId(pVoxelToCompare, size));
-                        }
+                        compareVoxel =
+                            m_voxels.at(getId(pVoxelToCompare, size));
 
                         faceMask.at(iMask++) =
                             currVoxel != Voxel::Empty &&
@@ -570,14 +549,14 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                     }
                 }
 
-                for (int32_t v = 0; v < size; v++)
+                for (int32_t v = 1; v < size - 1; v++)
                 {
-                    for (int32_t u = 0; u < size; u++)
+                    for (int32_t u = 1; u < size - 1; u++)
                     {
                         pVoxelInPlane[iuAxis] = u;
                         pVoxelInPlane[ivAxis] = v;
 
-                        iMask = size * v + u;
+                        iMask = (size - 2) * (v - 1) + (u - 1);
                         if (faceMask.at(iMask) == Voxel::Empty)
                         {
                             continue;
@@ -588,13 +567,12 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                         int32_t width = 1;
                         glm::vec3 pAttachVoxel = pVoxelInPlane;
                         pAttachVoxel[iuAxis]++;
-                        for (; width + u < size &&
+                        for (; width + u < (size - 2) &&
                                faceMask.at(iMask + width) == currVoxel &&
-                               compareVerticesAO(pVoxelInPlane, pAttachVoxel,
+                               compareVerticesAO(pVoxelInPlane - glm::vec3(1.0f), pAttachVoxel - glm::vec3(1.0f),
                                                  iAxis + iFace * 3);
                              pAttachVoxel[iuAxis]++, width++)
                         {
-                            ;
                             ;
                         }
 
@@ -603,17 +581,17 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                         int32_t height = 1;
                         pAttachVoxel = pVoxelInPlane;
                         pAttachVoxel[ivAxis]++;
-                        for (; v + height < size;
+                        for (; v + height < (size - 2);
                              height++, pAttachVoxel[ivAxis]++)
                         {
                             pAttachVoxel[iuAxis] = pVoxelInPlane[iuAxis];
                             for (int32_t w = 0; w < width;
                                  w++, pAttachVoxel[iuAxis]++)
                             {
-                                if (faceMask.at(iMask + height * size + w) !=
-                                        currVoxel ||
-                                    !compareVerticesAO(pVoxelInPlane,
-                                                       pAttachVoxel,
+                                if (faceMask.at(iMask + height * (size - 2) +
+                                                w) != currVoxel ||
+                                    !compareVerticesAO(pVoxelInPlane - glm::vec3(1.0f),
+                                                       pAttachVoxel - glm::vec3(1.0f),
                                                        iAxis + iFace * 3))
                                 {
                                     quadDone = true;
@@ -655,14 +633,14 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                             facePos[iAxis] += 1.0f;
                         }
 
-                        addQuadFace(pVoxelInPlane, facePos, du, dv, dims, texId,
+                        addQuadFace(pVoxelInPlane - glm::vec3(1.0f), facePos, du, dv, dims, texId,
                                     iAxis + iFace * 3, backface);
 
                         for (int32_t h = 0; h < height; h++)
                         {
                             for (int32_t w = 0; w < width; w++)
                             {
-                                faceMask.at(iMask + h * size + w) =
+                                faceMask.at(iMask + h * (size - 2) + w) =
                                     Voxel::Empty;
                             }
                         }
@@ -839,50 +817,48 @@ void Chunk::addQuadFace(const glm::vec3 &pos, const glm::vec3 &facePos,
     }
 
     const auto &faceAODirs = g_aoStates[faceId];
+    const float occlusionValues[4] = {0.1, 0.2, 0.5, 1.0};
+
+    uint32_t vertsAO[4] = {
+        checkVertexAO(pos, faceAODirs[0], faceAODirs[1], faceAODirs[7]), // 00
+        checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]), // 10
+        checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]), // 11
+        checkVertexAO(pos, faceAODirs[4], faceAODirs[3], faceAODirs[5]), // 01
+    };
 
     if (isBackFace)
     {
-        m_vertices.emplace_back(
-            facePos, texId, 0, dims,
-            checkVertexAO(pos, faceAODirs[0], faceAODirs[1], faceAODirs[7]));
-        m_vertices.emplace_back(
-            facePos + v, texId, 2, dims,
-            checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]));
-        m_vertices.emplace_back(
-            facePos + u, texId, 1, dims,
-            checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]));
+        std::swap(vertsAO[1], vertsAO[2]);
+    }
 
-        m_vertices.emplace_back(
-            facePos + u, texId, 1, dims,
-            checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]));
-        m_vertices.emplace_back(
-            facePos + v, texId, 2, dims,
-            checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]));
-        m_vertices.emplace_back(
-            facePos + u + v, texId, 3, dims,
-            checkVertexAO(pos, faceAODirs[4], faceAODirs[3], faceAODirs[5]));
+    const glm::vec3 vertsPos[4] = {facePos, facePos + u, facePos + v,
+                                   facePos + u + v};
+
+    const auto emitVertex = [&](int32_t index)
+    { m_vertices.emplace_back(vertsPos[index], texId, index, dims, vertsAO[index]); };
+
+    const auto emitTriangle = [&](int32_t a, int32_t b, int32_t c)
+    {
+        if (isBackFace)
+        {
+            std::swap(b, c);
+        }
+
+        emitVertex(a);
+        emitVertex(b);
+        emitVertex(c);
+    };
+
+    if (occlusionValues[vertsAO[0]] + occlusionValues[vertsAO[3]] >
+        occlusionValues[vertsAO[1]] + occlusionValues[vertsAO[2]])
+    {
+        emitTriangle(0, 1, 3);
+        emitTriangle(0, 3, 2);
     }
     else
     {
-        m_vertices.emplace_back(
-            facePos, texId, 0, dims,
-            checkVertexAO(pos, faceAODirs[0], faceAODirs[1], faceAODirs[7]));
-        m_vertices.emplace_back(
-            facePos + u, texId, 1, dims,
-            checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]));
-        m_vertices.emplace_back(
-            facePos + v, texId, 2, dims,
-            checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]));
-
-        m_vertices.emplace_back(
-            facePos + v, texId, 2, dims,
-            checkVertexAO(pos, faceAODirs[6], faceAODirs[5], faceAODirs[7]));
-        m_vertices.emplace_back(
-            facePos + u, texId, 1, dims,
-            checkVertexAO(pos, faceAODirs[2], faceAODirs[1], faceAODirs[3]));
-        m_vertices.emplace_back(
-            facePos + u + v, texId, 3, dims,
-            checkVertexAO(pos, faceAODirs[4], faceAODirs[3], faceAODirs[5]));
+        emitTriangle(0, 1, 2);
+        emitTriangle(2, 1, 3);
     }
 }
 
@@ -993,7 +969,7 @@ void Chunk::bake(MeshType type)
         break;
 
     case MeshType::GREEDY:
-        bakeGreedy(m_voxels, g_sAxis);
+        bakeGreedy(m_voxels, g_sAxisPadded);
         break;
 
     case MeshType::BINARY_GREEDY:

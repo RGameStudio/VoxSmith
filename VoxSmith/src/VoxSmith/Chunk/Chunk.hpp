@@ -60,7 +60,7 @@ class VOX_SMITH_API Chunk final
     void setMesh(const std::shared_ptr<Mesh> &mesh);
     void draw(const std::shared_ptr<Renderer> &renderer, const Shader &shader,
               bool drawOutline);
-    void bake(MeshType type = MeshType::CULLED);
+    void bake(MeshType type = MeshType::GREEDY);
     void loadVerticesToBuffer();
     void generateChunk(const ChunkMap &map);
 

@@ -567,7 +567,7 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                         int32_t width = 1;
                         glm::vec3 pAttachVoxel = pVoxelInPlane;
                         pAttachVoxel[iuAxis]++;
-                        for (; width + u < (size - 2) &&
+                        for (; width + u < (size - 1) &&
                                faceMask.at(iMask + width) == currVoxel &&
                                compareVerticesAO(pVoxelInPlane - glm::vec3(1.0f), pAttachVoxel - glm::vec3(1.0f),
                                                  iAxis + iFace * 3);
@@ -581,7 +581,7 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                         int32_t height = 1;
                         pAttachVoxel = pVoxelInPlane;
                         pAttachVoxel[ivAxis]++;
-                        for (; v + height < (size - 2);
+                        for (; v + height < (size - 1);
                              height++, pAttachVoxel[ivAxis]++)
                         {
                             pAttachVoxel[iuAxis] = pVoxelInPlane[iuAxis];
@@ -615,7 +615,7 @@ void Chunk::bakeGreedy(const std::vector<Voxel> &voxels, const int32_t size)
                             iFace == 0 ? s_textureFaces[currVoxel][iAxis]
                                        : s_textureFaces[currVoxel][iAxis + 3];
 
-                        glm::vec3 facePos = pVoxelInPlane;
+                        glm::vec3 facePos = pVoxelInPlane - glm::vec3(1.0f);
 
                         bool backface = iFace == 0;
 
@@ -655,9 +655,9 @@ void Chunk::bakeBinGreedy(const std::vector<Voxel> &voxels, const float size)
 {
     std::vector<uint32_t> faceMasks(g_sGridPlaneSize * 6, 0);
 
-    for (int32_t iHeight = 0; iHeight < size; iHeight++)
+    for (int32_t iHeight = 1; iHeight < size - 1; iHeight++)
     {
-        for (int32_t iWidth = 0; iWidth < size; iWidth++)
+        for (int32_t iWidth = 1; iWidth < size - 1; iWidth++)
         {
             const uint32_t bits = m_opaqueMask.at(iHeight * size + iWidth);
 
@@ -665,14 +665,14 @@ void Chunk::bakeBinGreedy(const std::vector<Voxel> &voxels, const float size)
             const int32_t ihPlane = iWidth * size + iHeight;
 
             faceMasks.at(g_sGridPlaneSize * 0 + iwPlane) =
-                bits & ~m_opaqueMask.at((iHeight + 1) * size + iWidth);
+                bits & ~m_opaqueMask.at((iHeight + 1) * size + iWidth) >> 1;
             faceMasks.at(g_sGridPlaneSize * 1 + iwPlane) =
-                bits & ~m_opaqueMask.at((iHeight - 1) * size + iWidth);
+                bits & ~m_opaqueMask.at((iHeight - 1) * size + iWidth) >> 1;
 
             faceMasks.at(g_sGridPlaneSize * 2 + ihPlane) =
-                bits & ~m_opaqueMask.at(iHeight * size + iWidth + 1);
+                bits & ~m_opaqueMask.at(iHeight * size + iWidth + 1) >> 1;
             faceMasks.at(g_sGridPlaneSize * 3 + ihPlane) =
-                bits & ~m_opaqueMask.at(iHeight * size + iWidth - 1);
+                bits & ~m_opaqueMask.at(iHeight * size + iWidth - 1) >> 1;
 
             faceMasks.at(g_sGridPlaneSize * 4 + iwPlane) = bits & ~(bits >> 1);
             faceMasks.at(g_sGridPlaneSize * 5 + iwPlane) = bits & ~(bits << 1);
@@ -973,7 +973,7 @@ void Chunk::bake(MeshType type)
         break;
 
     case MeshType::BINARY_GREEDY:
-        bakeBinGreedy(m_voxels, g_sAxis);
+        bakeBinGreedy(m_voxels, g_sAxisPadded);
         break;
     }
 
